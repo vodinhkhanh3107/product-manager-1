@@ -1,0 +1,10 @@
+mixin alert-success(messages)
+    - if (messages)
+        .message-info
+            div(class="alert-success" time-alert="5000" alert) #{messages}
+
+
+mixin alert-error()
+    - if (messages)
+        .message-info
+            div(class="alert-danger" time-alert="5000" alert) #{messages}

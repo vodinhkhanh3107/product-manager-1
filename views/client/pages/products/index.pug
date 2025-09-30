@@ -1,0 +1,19 @@
+
+extends ../../layouts/default.pug
+
+
+
+block main
+    .main
+      h1.text-success.d-block #{message}
+      .product-list 
+          each item in data
+              .product-item 
+                  .inner-image 
+                      img(src=item.thumbnail, alt="Anh", srcset="")
+
+                  h3.inner-title #{item.title}
+
+                  .inner-price-new #{item.price}$    
+                  .inner-price-old #{(item.price * item.discountPercentage).toFixed(0)}$
+                  .inner-discount -#{item.discountPercentage}%
