@@ -1,10 +1,12 @@
 const Products = require("../../models/product.model");
 const filterStatusHelper = require("../../helpers/filterStatus");
 const prefixAdmin = require("../../config/system").prefixAdmin;
+const filterOptionHelper = require("../../helpers/filterOption");
+const productCategoryModel = require("../../models/product-category.model");
+const accountModel = require("../../models/account-model");
+const treeHelper = require("../../helpers/treeHelper");
 // [GET] /admin/products
 module.exports.index = async (req, res) => {
-  
-
   let find = {
     deleted: false,
   };
@@ -12,10 +14,13 @@ module.exports.index = async (req, res) => {
   // Phân trang
 
   let setPagination = {
-    currentPage: Number(req.query.page),
+    currentPage: 1,
     limit: 4,
   };
 
+  if (req.query.page) {
+    setPagination.currentPage = Number(req.query.page);
+  }
   const totalProduct = await Products.countDocuments();
   const totalPage = Math.floor(totalProduct / setPagination.limit);
 
@@ -25,21 +30,34 @@ module.exports.index = async (req, res) => {
   //End Phân trang
 
   // Lọc
-  let button = filterStatusHelper();
+  let selection = filterOptionHelper();
+
+  let buttons = filterStatusHelper();
 
   if (req.query.status) {
-    const index = button.findIndex((item) => item.status == req.query.status);
-    button[index].class = "btn-success";
+    const index = buttons.findIndex((item) => item.status == req.query.status);
+    buttons[index].class = "btn-success";
     find.status = req.query.status;
-    console.log(find);
   } else {
-    button[0].class = "btn-success";
+    buttons[0].class = "btn-success";
   }
 
   // End Lọc
 
+  // Sắp xếp
+
+  let selectedSort = "";
+  let sortParam = {};
+  if (req.query.sortValue && req.query.sortBy) {
+    sortParam[req.query.sortValue] = req.query.sortBy;
+
+    selectedSort = `${req.query.sortBy}-${req.query.sortValue}`;
+  }
+
+  // End Sắp xếp
+
   const products = await Products.find(find)
-    .sort({position: "desc"})
+    .sort(sortParam)
     .limit(setPagination.limit)
     .skip(setPagination.skip);
   // Tìm kiếm
@@ -47,16 +65,44 @@ module.exports.index = async (req, res) => {
     return item.title.toLowerCase().includes(req.query.keyword);
   });
 
-  // End Tìm kiếm
+  // Tìm ra user tạo sản phẩm
+  for (let product of products) {
+    const accountCreate = await accountModel.findOne({
+      _id: product.createdBy.account_id
+      
+    });
+    if (accountCreate) {
+      product.createrProduct = accountCreate.fullName;
+    }
+    // End Tìm ra user tạo sản phẩm
+    
+    // Tìm ra user sửa sản phẩm gần đây nhất
+    const updatedCurrent= product.updatedBy.slice(-1)[0];
+    if(updatedCurrent){
 
+      const accountUpdate = await accountModel.findOne({
+        _id: updatedCurrent.account_id
+        
+      });
+      if(accountUpdate){
+        product.updaterProduct = accountUpdate.fullName;
+      }
+    }
+    // End Tìm ra user sửa sản phẩm gần đây nhất
+  }
+
+
+
+  // End Tìm kiếm
   res.render("admin/pages/products/index", {
     title: "Danh sách sản phẩm",
     message: "Danh sách sản phẩm",
     data: req.query.keyword ? newProduct : products,
-    button,
+    buttons,
     setPagination,
-    messages: req.flash('success') 
-
+    messages: req.flash("success"),
+    selectedSort,
+    selection,
   });
 };
 
@@ -64,13 +110,22 @@ module.exports.index = async (req, res) => {
 module.exports.changeProduct = async (req, res) => {
   const status = req.params.status === "active" ? "inactive" : "active";
   const id = req.params.id;
+  const updatedBy = {
+    account_id: res.locals.user.id,
+    updatedAt: new Date(),
+  };
 
-  await Products.updateOne({ _id: id }, { status });
-  
-  
-  req.flash('success', 'Cập nhật trạng thái thành công!!!');
+  await Products.updateOne(
+    { _id: id },
+    {
+      status,
+      $push: { updatedBy },
+    }
+  );
+
+  req.flash("success", "Cập nhật trạng thái thành công!!!");
   const back = req.get("Referer");
-  
+
   res.redirect(back);
 };
 
@@ -78,6 +133,10 @@ module.exports.changeProduct = async (req, res) => {
 module.exports.changeMany = async (req, res) => {
   let status = req.body.type;
   const ids = req.body.ids.split(",");
+  const updatedBy = {
+    account_id: res.locals.user.id,
+    updatedAt: new Date(),
+  };
   switch (status) {
     case "active":
       status = "active";
@@ -85,9 +144,13 @@ module.exports.changeMany = async (req, res) => {
         { _id: { $in: ids } },
         {
           status,
+          $push: { updatedBy },
         }
       );
-      req.flash('success', `Cập nhật trạng thái hoạt động ${ids.length} sản phẩm thành công!!!`);
+      req.flash(
+        "success",
+        `Cập nhật trạng thái hoạt động ${ids.length} sản phẩm thành công!!!`
+      );
 
       break;
     case "inactive":
@@ -96,9 +159,13 @@ module.exports.changeMany = async (req, res) => {
         { _id: { $in: ids } },
         {
           status,
+          $push: { updatedBy },
         }
       );
-      req.flash('success', `Cập nhật trạng thái dừng hoạt động ${ids.length} sản phẩm thành công!!!`);
+      req.flash(
+        "success",
+        `Cập nhật trạng thái dừng hoạt động ${ids.length} sản phẩm thành công!!!`
+      );
 
       break;
     case "delete-many":
@@ -106,9 +173,13 @@ module.exports.changeMany = async (req, res) => {
         { _id: { $in: ids } },
         {
           deleted: true,
+          deletedBy: {
+            account_id: res.locals.user.id,
+            deletedAt: new Date(),
+          },
         }
       );
-      req.flash('success', `Xóa thành công ${ids.length} sản phẩm!!!`);
+      req.flash("success", `Xóa thành công ${ids.length} sản phẩm!!!`);
 
       break;
     case "change-position":
@@ -116,9 +187,18 @@ module.exports.changeMany = async (req, res) => {
         const id = item.split("-")[0];
         const position = Number(item.split("-")[1]);
 
-        await Products.updateOne({ _id: id }, { position });
+        await Products.updateOne(
+          { _id: id },
+          {
+            position,
+            $push: { updatedBy },
+          }
+        );
       }
-      req.flash('success', `Thay đổi vị trí ${ids.length} sản phẩm thành công!!!`);
+      req.flash(
+        "success",
+        `Thay đổi vị trí ${ids.length} sản phẩm thành công!!!`
+      );
 
       break;
     default:
@@ -131,100 +211,122 @@ module.exports.changeMany = async (req, res) => {
 
 // [PATCH] /admin/products/delete-product
 module.exports.deleteProduct = async (req, res) => {
-  console.log(req.params);
   const id = req.params.id;
-  // console.log(id)
   await Products.updateOne(
     { _id: id },
     {
       deleted: true,
-      deleteAt: new Date(),
+      deletedBy: {
+        account_id: res.locals.user.id,
+        deletedAt: new Date(),
+      },
     }
   );
   const back = req.get("Referer");
   res.redirect(back);
 };
 
-
 // [GET] /admin/products/create
 
-module.exports.create = (req,res) => {
-
-  res.render("admin/pages/products/create-product",{
+module.exports.create = async (req, res) => {
+  const productCategories = await productCategoryModel.find({
+    deleted: false,
+  });
+  const categoryTree = treeHelper.tree(productCategories);
+  res.render("admin/pages/products/create-product", {
     title: "Thêm mới",
     message: "Trang thêm mới",
-    messages: req.flash('error')
-  })
-}
+    messages: req.flash("error"),
+    categoryTree,
+  });
+};
 
 // [POST] /admin/products/create-post
-module.exports.createPost = async(req,res) => {
-  
-
+module.exports.createPost = async (req, res) => {
   req.body.price = Number(req.body.price);
   req.body.discountPercentage = Number(req.body.discountPercentage);
   req.body.stock = Number(req.body.stock);
-  req.body.thumbnail = "/uploads/" + req.file.filename;
 
-  if(req.body.position === ""){
+  if (req.body.position === "") {
     const countProduct = await Products.countDocuments();
     req.body.position = countProduct;
-  }
-  else{
-
+  } else {
     req.body.position = Number(req.body.position);
   }
-  
+
+  req.body.createdBy = {
+    account_id: res.locals.user.id,
+    createdAt: new Date(),
+  };
   const products = new Products(req.body);
   await products.save();
-  req.flash("success","Thêm mới sản phẩm thành công!!!");
-  res.redirect(`${prefixAdmin}/products`)
-  
-}
+  req.flash("success", "Thêm mới sản phẩm thành công!!!");
+  res.redirect(`${prefixAdmin}/products`);
+};
 
-
-module.exports.edit = async(req,res) => {
-  // console.log(req.params.id);
-
+// [GET] /admin/products/edit
+module.exports.edit = async (req, res) => {
+  // console.log(res.locals.user)
   const find = {
     deleted: false,
-    _id: req.params.id
-  }
+    _id: req.params.id,
+  };
+
+  const productCategories = await productCategoryModel.find({
+    deleted: false,
+  });
+  const categoryTree = treeHelper.tree(productCategories);
 
   const product = await Products.findOne(find);
-  console.log(product)
-
-  res.render("admin/pages/products/edit-product",{
+  
+  res.render("admin/pages/products/edit-product", {
     title: "Trang chỉnh sửa",
     message: "Trang chỉnh sửa",
     data: product,
-    messages: req.flash('error')
-  })
-}
+    messages: req.flash("error"),
+    categoryTree,
+  });
+};
 
-
-module.exports.editPost = async(req,res) => {
-  // console.log(req.file)
-  // console.log(req.body)
-
+// [POST] /admin/products/edit-post
+module.exports.editPost = async (req, res) => {
   const id = req.params.id;
   req.body.price = Number(req.body.price);
   req.body.discountPercentage = Number(req.body.discountPercentage);
   req.body.stock = Number(req.body.stock);
-  if(!req.file) {
-
-    req.body.thumbnail = "";
-  }
-  else{
-
-    req.body.thumbnail = "/uploads/" + req.file.filename;
-  }
   req.body.position = Number(req.body.position);
-  
-  
-  await Products.updateOne({_id: id},req.body);
+  const updatedBy = {
+    account_id: res.locals.user.id,
+    updatedAt: new Date(),
+  };
 
-  req.flash("success","Cập nhật sản phẩm thành công!!!")
-  res.redirect(`${prefixAdmin}/products`)
-  // res.send("OK");
-}
+  await Products.updateOne(
+    { _id: id },
+    {
+      ...req.body,
+      $push: { updatedBy: updatedBy },
+    }
+  );
+  
+  req.flash("success", "Cập nhật sản phẩm thành công!!!");
+  res.redirect(`${prefixAdmin}/products`);
+};
+
+// [GET] /admin/products/detail
+module.exports.detail = async (req, res) => {
+  const id = req.params.id;
+
+  const find = {
+    deleted: false,
+  };
+
+  const product = await Products.findOne({ _id: id }, find);
+  console.log(product);
+  res.render("admin/pages/products/detail-product", {
+    title: "Chi tiết sản phẩm",
+    message: "Chi tiết sản phẩm",
+    data: product,
+  });
+};
+
+// [GET] /admin/products/sort

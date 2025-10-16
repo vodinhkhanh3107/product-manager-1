@@ -4,11 +4,16 @@ html
 
     body 
         header.header.bg-dark
-            .row 
-                .col-6
-                    .image  
+            .row.h-100
+                .col-6.h-100
+                    .inner-image  
                         img(src="/client/image/tmart.webp")
-                .col-6 
-                    .title
-                        a(href="/" class="text-white") Trang chủ
-                        a(href="/products" class="text-white") Sản phẩm
+                    
+                .col-6.h-100 
+                    .inner-menu
+                        ul.sub-menu
+                            li 
+                                a(href="/" class="text-white") Trang chủ
+                            li
+                                a(href="/products" class="text-white") Sản phẩm
+                                +box-menu(treeCategory)

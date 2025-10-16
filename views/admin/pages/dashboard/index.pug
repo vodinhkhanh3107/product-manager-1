@@ -1,5 +1,8 @@
 extends ../../layouts/default.pug
+include ../../mixins/box-alert
 
 block main 
-    .content
-        h1 Trang dashboard
+    if(role.permissions.length > 0)
+        +alert-success()
+        .content
+            h1 Trang dashboard

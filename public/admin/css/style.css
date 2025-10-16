@@ -34,13 +34,19 @@ header span {
   padding: 15px 20px;
 }
 
-.main .product {
+.main .product,
+.main .product-categories,
+.main .role,
+.main .accounts,
+.main .info-user
+
+ {
   width: 80%;
   padding: 20px;
   position: relative;
 }
 
-.product h1 {
+h1 {
   margin-bottom: 20px;
 }
 
@@ -71,21 +77,18 @@ table tbody td button {
   margin-right: 10px;
 }
 
-.message-info{
+.message-info {
   padding: 10px;
-}
-
-.product .alert-success,.alert-danger {
-  width: 350px;
   position: fixed;
+  width: 350px;
   top: 50px;
   right: 0;
   z-index: 999;
   transition: all ease 1s;
 }
 
-.product .alert-success.hidden,.alert-danger.hidden {
-  animation: alert-hidden 0.5s linear both;
+.message-info.hidden{
+  animation: alert-hidden 1s linear both;
 }
 
 @keyframes alert-hidden {
@@ -99,26 +102,38 @@ table tbody td button {
   }
 }
 
-.upload-image-preview {
+.upload-image-preview{
+  padding: 10px;
   width: 100px;
   height: 100px;
 }
 
-.upload-image-preview[src=""]{
+.upload-image-preview[src=""] {
   display: none;
 }
 
-.inner-menu ul{
+.inner-menu ul {
   list-style-type: none;
   padding-left: 0;
 }
 
-.inner-menu ul li a{
+.inner-menu ul li a {
   text-decoration: none;
 }
 
-a{
+a {
   cursor: pointer;
 }
 
+.role-permission {
+  width: calc(100% - 18%);
+  padding: 15px;
+}
 
+.header .inner-setting{
+
+  display: flex;
+  justify-content: end;
+  align-items: center;
+  gap: 10px;
+}

@@ -1,5 +1,5 @@
 module.exports = () => {
-  let button = [
+  let buttons = [
     {
       name: "Tất cả",
       status: "",
@@ -19,5 +19,5 @@ module.exports = () => {
 
   
 
-  return button;
+  return buttons;
 };

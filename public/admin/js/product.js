@@ -32,7 +32,7 @@ function checkInput() {
     const formChangeMulti = document.querySelector("[form-change-multi]");
 
     if (formChangeMulti) {
-      const selection = document.querySelector("select");
+      const selection = document.querySelector("[selection-action]");
       const value = selection.value;
 
       const text = formChangeMulti.querySelector("input[type='text']");
@@ -149,6 +149,7 @@ submitForm();
 // Xóa 1 sản phẩm
 const buttonDeletes = document.querySelectorAll("[button-delete-product]");
 const formDelete = document.querySelector("#form-delete-item");
+console.log(formDelete)
 if (buttonDeletes) {
   buttonDeletes.forEach((item) => {
     item.addEventListener("click", () => {
@@ -179,16 +180,9 @@ if (formCreate) {
 // End Thêm mới sản phẩm
 
 
-// Preview image
-const inputImage = document.querySelector("[upload-image-input]");
-if(inputImage) {
-  inputImage.addEventListener("change",() => {
-    const [file] = inputImage.files
-    if (file) {
-      const thumbnail = document.querySelector("#thumbnail-preview")
-      thumbnail.src = URL.createObjectURL(file)
-    }
-  })
-}
 
-// End Preview image
+
+
+
+
+

@@ -14,7 +14,6 @@ module.exports.editPost = (req,res,next) => {
     req.flash("error", "Cập nhật sản phẩm không thành công!!!");
     const back = req.get("Referer");
     res.redirect(back);
-    console.log("Chạy vào đây")
     return;
   }
 

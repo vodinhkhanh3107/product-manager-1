@@ -6,11 +6,12 @@ module.exports.index = async (req, res) => {
     status: "active"
   }
   const products = await Products.find(find);
-
+  
   res.render("client/pages/products/index", {
     title: "Trang san pham",
     message: "Danh sách sản phẩm",
-    data: products
+    data: products,
+    treeCategory: res.locals.tree
   });
 
 }

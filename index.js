@@ -2,8 +2,14 @@ const express = require("express");
 const methodOverride = require("method-override");
 const bodyParser = require("body-parser");
 const flash = require("connect-flash");
+const path = require('path');
 
 const app = express();
+
+// logger
+// end logger
+
+
 // flash
 const cookieParser = require('cookie-parser')
 app.use(cookieParser("VDSAJHDJHASGDJ"));
@@ -13,7 +19,6 @@ app.use(flash());
 
 // body-parser
 app.use(bodyParser.urlencoded());
-
 // method overide
 app.use(methodOverride("_method"));
 //End method overide
@@ -24,7 +29,10 @@ app.locals.prefixAdmin = "/admin";
 
 // static file
 app.use(express.static(`${__dirname}/public`));
+// app.use(express.static(path.join(__dirname, 'public')));
 // end static file
+
+
 
 // env
 require("dotenv").config();
@@ -35,6 +43,12 @@ const port = process.env.PORT;
 const database = require("./config/database");
 database.connect();
 // end database
+
+
+// tiny-mce
+app.use('/tinymce', express.static(path.join(__dirname, 'node_modules', 'tinymce')));
+
+// end tiny-mce
 
 // engine
 app.set("views", `${__dirname}/views`);
@@ -47,6 +61,8 @@ const routerAdmin = require("./routes/admin/index.route");
 routerClient(app);
 routerAdmin(app);
 // end router
+
+
 
 app.listen(port, () => {
   console.log(`Example app listening on port ${port}`);

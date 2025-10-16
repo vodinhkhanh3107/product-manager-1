@@ -72,13 +72,58 @@ if (buttonPages) {
 // End phân trang
 
 // Show alert
-const alertSucces = document.querySelector("[alert]");
-if(alertSucces){
-  const time = Number(alertSucces.getAttribute("time-alert"));
+const messageAlert = document.querySelector(".message-info");
+if (messageAlert) {
+  const alert = messageAlert.childNodes[0];
+  const time = Number(alert.getAttribute("time-alert"));
+  
   setTimeout(() => {
-    alertSucces.classList.add("hidden");
-  },time);
-  console.log(time)
+    messageAlert.classList.add("hidden");
+  }, time);
+
+  console.log(time);
 }
 
 // End Show Elert
+
+// Sap xep
+const selectSort = document.querySelector("[selection-sort]");
+if (selectSort) {
+  selectSort.addEventListener("change", (e) => {
+    const url = new URL(window.location.href);
+    const sortBy = e.target.value.split("-")[0];
+    const sortValue = e.target.value.split("-")[1];
+    url.searchParams.set("sortBy", sortBy);
+    url.searchParams.set("sortValue", sortValue);
+    window.location.href = url;
+  });
+}
+
+// End Sap xep
+
+// Xóa sắp xếp
+const buttonDeleteSorted = document.querySelector("[delete-sorted]");
+if (buttonDeleteSorted) {
+  buttonDeleteSorted.addEventListener("click", () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("sortBy");
+    url.searchParams.delete("sortValue");
+    window.location.href = url;
+  });
+}
+// End Xóa sắp xếp
+
+
+// Preview image
+const inputImage = document.querySelector("[upload-image-input]");
+if(inputImage) {
+  inputImage.addEventListener("change",() => {
+    const [file] = inputImage.files
+    if (file) {
+      const thumbnail = document.querySelector("#thumbnail-preview")
+      thumbnail.src = URL.createObjectURL(file)
+    }
+  })
+}
+
+// End Preview image
